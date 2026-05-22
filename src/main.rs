@@ -3,7 +3,8 @@ use axum::{
     Router,
     routing::get,
     routing::post,
-    debug_handler
+    debug_handler,
+    http::StatusCode,
 };
 
 mod models;
@@ -21,7 +22,6 @@ async fn main() {
 
     //let connection = get_connection().await;
     //let dal_credit = DalCredit::new(connection);
-
 
     let app = Router::new()
         .route("/api/credit", get(get_credit))
@@ -41,14 +41,17 @@ async fn main() {
 }
 
 #[debug_handler]
-async fn get_credit() -> Json<Vec<Credit>> {
+async fn get_credit() -> Result<Json<Vec<Credit>>, StatusCode> {
     let connection = get_connection().await;
     let dal = DalCredit::new(connection);
     let credits = dal.get_all().await;
-    Json(credits)
+    return Ok(Json(credits));
 }
 
-async fn post_credit(Json(credit): Json<CreditCreateDto>)-> Json<CreditCreateDto> {
-
-    return Json(credit);
+#[debug_handler]
+async fn post_credit(Json(credit_create_dto): Json<CreditCreateDto>) -> Result<(StatusCode, Json<Credit>),StatusCode> {
+    let connection = get_connection().await;
+    let dal = DalCredit::new(connection);
+    let credit = dal.create(credit_create_dto).await;
+    return Ok((StatusCode::CREATED, Json(credit)));
 }
